@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal chat and HubSpot user sync: status map</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status map for a manager and a video walk-through
+   IDEA a control-room board: one system drawing, lamps for status
+   PICTURE the system diagram, three flows, numbered arrows, every part lit by its status
+   COLOUR steel panel, black ink, white, alarm red for blockers
+   TYPE Inter Tight 700 + Inter
+   LAYOUT title and finding, the diagram full width, walk-through, plan table, blockers, ask, glossary */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#202428);--ink:light-dark(#111315,#eceef0);--mute:light-dark(#4d555c,#a5adb4);--line:light-dark(#b9c1c8,#3a4046);--red:light-dark(#d11f15,#ff5a4f);--redbg:light-dark(#fde9e7,#3a1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:26px;margin:0 0 14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 40px;align-items:end;margin-bottom:22px}
+h1{font-size:clamp(32px,4.4vw,50px);text-wrap:balance}
+.lead{font-size:18px;margin:12px 0 0;max-width:62ch}
+.date{color:var(--mute);font-size:14px;margin:10px 0 0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.num{background:var(--panel);border-radius:10px;padding:12px 14px}
+.num b{display:block;white-space:nowrap;font:700 clamp(24px,2.8vw,38px)/1 "Inter Tight",sans-serif}
+.num span{font-size:13px;color:var(--mute)}
+.num.red b{color:var(--red)}
+.lang{display:inline-flex;background:var(--panel);border-radius:99px;padding:3px;margin:0 0 16px}
+.lang button{font:600 13px Inter,sans-serif;border:0;background:none;color:var(--mute);padding:5px 12px;border-radius:99px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.lang button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:820px){.top{grid-template-columns:1fr}}
+</style>
+<div class="band"><div class="wrap">
+<div class="top">
+ <div>
+  <h1 data-i="h1">The Portal chat is almost ready, but we can't switch it on yet</h1>
+  <p class="lead" data-i="lead">First, DocuSketch users must be synced to HubSpot. Second, only about 2% of users have a verified email, so without a fix the chat would recognize almost nobody (it would still work, but anonymously).</p>
+  <p class="date" data-i="date">As of 11 December 2026 · DS-605</p>
+ </div>
+ <div class="nums" id="nums"></div>
+</div>
+
+<style>
+.mapbox{background:var(--panel);border-radius:14px;padding:14px}
+.map{display:block;width:100%;min-width:980px;height:auto;color:var(--ink);font-family:Inter,sans-serif}
+.map .col{fill:var(--bg);opacity:.55}
+.map .colh{font:600 14px Inter,sans-serif;fill:var(--mute)}
+.map .lane{font:700 16px "Inter Tight",sans-serif;fill:currentColor}
+.map .sep{stroke:var(--line);stroke-width:1.5;stroke-dasharray:3 5}
+.map .t{font:600 14px Inter,sans-serif}
+.map .s{font:400 12.5px Inter,sans-serif}
+.map .o{font:600 12px Inter,sans-serif}
+.map .done rect{fill:var(--ink)}.map .done text{fill:var(--panel)}
+.map .rev rect{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}.map .rev text{fill:var(--ink)}
+.map .wait rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 4}.map .wait text{fill:var(--ink)}
+.map .todo rect{fill:var(--panel);stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 5}.map .todo text{fill:var(--ink)}.map .todo .s,.map .todo .o{fill:var(--mute)}
+.map .risk rect{fill:var(--redbg);stroke:var(--red);stroke-width:2.5}.map .risk text{fill:var(--red)}
+.map .base rect{fill:var(--bg);stroke:var(--line)}.map .base text{fill:var(--ink)}
+.map .ar{stroke:currentColor;stroke-width:1.6;fill:none}
+.map .dash{stroke-dasharray:5 4;opacity:.7}
+.map .al{font:500 12.5px Inter,sans-serif;fill:currentColor}
+.map a{cursor:pointer}.map a tspan{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}.map a:hover tspan{text-decoration-thickness:2px}.map a:focus-visible{outline:2px solid currentColor}
+.map .bd circle{fill:var(--ink)}.map .bd text{font:700 11px Inter,sans-serif;fill:var(--panel)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 2px 0;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:22px;height:14px;border-radius:4px;display:inline-block}
+.l-done{background:var(--ink)}.l-rev{border:2.5px solid var(--ink);background:var(--panel)}.l-wait{border:1.5px dashed var(--ink);background:var(--panel)}.l-todo{border:1.5px dashed var(--mute);background:var(--panel)}.l-risk{border:2.5px solid var(--red);background:var(--redbg)}.l-base{border:1px solid var(--line);background:var(--bg)}
+</style>
+<figure style="margin:0">
+<div class="mapbox"><div class="scroll">
+<svg class="map" id="map" viewBox="0 0 1200 990" role="img" aria-label="">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="currentColor"/></marker></defs>
+<rect class="col" x="20" y="44" width="280" height="936" rx="12"/>
+<rect class="col" x="320" y="44" width="480" height="936" rx="12"/>
+<rect class="col" x="820" y="44" width="360" height="936" rx="12"/>
+<text class="colh" x="40" y="30" data-i="c1">Customer · Portal and app</text>
+<text class="colh" x="340" y="30" data-i="c2">Our backend · customer service</text>
+<text class="colh" x="840" y="30">HubSpot · Support</text>
+
+<text class="lane" x="40" y="70" data-i="laneA">A · Chat knows the user</text>
+<path class="ar" d="M1000 98 V88 H150 V96" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="580" cy="88" r="10"/><text x="580" y="92" text-anchor="middle">5</text></g>
+<text class="al" x="598" y="82" data-i="a5">the chat opens with the customer's name</text>
+<g class="todo"><rect x="40" y="100" width="220" height="90" rx="9"/><text class="t" x="56" y="126" data-i="btnT">Chat button</text><text class="s" x="56" y="146" data-i="btnS">bottom right, PostHog flag</text><text class="o" x="56" y="175" data-i="btnO">DS-798 · Artem · not started</text></g>
+<g class="rev"><rect x="340" y="100" width="240" height="90" rx="9"/><text class="t" x="356" y="126" data-i="tokT">Token service</text><text class="s" x="356" y="146" data-i="tokS" data-href="VID">for a verified email only</text><text class="o" x="356" y="175" data-i="tokO">DS-1160 · PR #766 · approved</text></g>
+<g class="risk"><rect x="340" y="226" width="240" height="90" rx="9"/><text class="t" x="356" y="252" data-i="kcT">Keycloak: login</text><text class="s" x="356" y="272" data-i="kcS">stores “email verified”</text><text class="o" x="356" y="301" data-i="kcO">DS-1348 · risk</text></g>
+<g class="done"><rect x="620" y="226" width="170" height="90" rx="9"/><text class="t" x="636" y="252" data-i="vaT">Vault + configs</text><text class="s" x="636" y="272" data-i="vaS">HubSpot key</text><text class="o" x="636" y="301">DS-1245 · DevOps</text></g>
+<g class="done"><rect x="840" y="100" width="320" height="90" rx="9"/><text class="t" x="856" y="126" data-i="hcT">HubSpot chat</text><text class="s" x="856" y="146" data-i="hcS">Portal chatflow, switched off for now</text><text class="o" x="856" y="175" data-i="hcO">Jienson · done</text></g>
+<g class="todo"><rect x="840" y="226" width="320" height="90" rx="9"/><text class="t" x="856" y="252" data-i="tkT">Help Desk ticket</text><text class="s" x="856" y="272" data-i="tkS">Support sees the contact and company</text><text class="o" x="856" y="301" data-i="tkO">works after flow B</text></g>
+<line class="ar" x1="262" y1="140" x2="336" y2="140" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="299" cy="140" r="10"/><text x="299" y="144" text-anchor="middle">1</text></g>
+<text class="al" x="268" y="166" data-i="a1">who am I?</text>
+<line class="ar" x1="460" y1="192" x2="460" y2="222" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="460" cy="207" r="10"/><text x="460" y="211" text-anchor="middle">2</text></g>
+<text class="al" x="478" y="212" data-i="a2">email verified?</text>
+<path class="ar" d="M705 226 V172 H584" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="705" cy="200" r="10"/><text x="705" y="204" text-anchor="middle">3</text></g>
+<text class="al" x="722" y="204" data-i="a3">key</text>
+<line class="ar" x1="582" y1="124" x2="836" y2="124" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="812" cy="124" r="10"/><text x="812" y="128" text-anchor="middle">4</text></g>
+<text class="al" x="596" y="116" data-i="a4">“a token for this email”</text>
+<line class="ar" x1="1000" y1="192" x2="1000" y2="222" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="1000" cy="207" r="10"/><text x="1000" y="211" text-anchor="middle">6</text></g>
+<text class="al" x="1018" y="212" data-i="a6">ticket on the contact</text>
+
+<line class="sep" x1="20" y1="340" x2="1180" y2="340"/>
+<text class="lane" x="40" y="370" data-i="laneB">B · User sync</text>
+<g class="base"><rect x="40" y="390" width="220" height="100" rx="9"/><text class="t" x="56" y="416" data-i="ucT">A user changes</text><text class="s" x="56" y="436" data-i="ucS1">sign-up, invite,</text><text class="s" x="56" y="454" data-i="ucS2">profile, admin, app</text><text class="o" x="56" y="477" data-i="today">exists today</text></g>
+<g class="rev"><rect x="340" y="390" width="240" height="100" rx="9"/><text class="t" x="356" y="416" data-i="apiT">New user → HubSpot API</text><text class="s" x="356" y="436" data-i="apiS1" data-href="UPS">find by email or create,</text><text class="s" x="356" y="454" data-i="apiS2" data-href="ASSOC">then link to the company</text><text class="o" x="356" y="477" data-i="prO">DS-1293 · PR #773 · in review</text></g>
+<g class="todo"><rect x="340" y="510" width="240" height="70" rx="9"/><text class="t" x="356" y="536" data-i="oneT">One-time send</text><text class="o" x="356" y="562" data-i="oneO">all users via API · not started</text></g>
+<g class="todo"><rect x="620" y="510" width="170" height="70" rx="9"/><text class="t" x="636" y="536" data-i="vaT">Vault + configs</text><text class="o" x="636" y="562" data-i="va2O">key, URL, secret</text></g>
+<g class="rev"><rect x="340" y="600" width="240" height="90" rx="9"/><text class="t" x="356" y="626" data-i="whT">Change → webhook</text><text class="s" x="356" y="645" data-i="whS1">in the background, 2 retries</text><text class="s" x="356" y="662" data-i="whS2">office change → re-link via API</text><text class="o" x="356" y="681" data-i="prO">DS-1293 · PR #773 · in review</text></g>
+<g class="rev"><rect x="840" y="390" width="320" height="120" rx="9"/><text class="t" x="856" y="416" data-i="ctT">Contact in its company</text><text class="s" x="856" y="438" data-i="ctS1">stage Customer, one per person</text><text class="s" x="856" y="458" data-i="ctS2">fields: ds_user_id, role, status, verified</text><text class="s" x="856" y="478" data-i="ctS3">no CRM ID → no company for now</text><text class="o" x="856" y="500" data-i="ctO">sandbox fields ready · prod: Jienson</text></g>
+<g class="rev"><rect x="840" y="560" width="320" height="130" rx="9"/><text class="t" x="856" y="586" data-i="wfT">Update workflow</text><text class="s" x="856" y="608" data-i="wfS1">a) right secret? No → stop</text><text class="s" x="856" y="628" data-i="wfS2">b) find the contact by ds_user_id</text><text class="s" x="856" y="648" data-i="wfS3">c) update fields, incl. status</text><text class="s" x="856" y="668" data-i="wfS4">sandbox: ON, 3 tests passed</text><text class="o" x="856" y="684" data-i="wfO">prod: Jienson · admin alert later</text></g>
+<line class="ar" x1="262" y1="440" x2="336" y2="440" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="299" cy="440" r="10"/><text x="299" y="444" text-anchor="middle">1</text></g>
+<text class="al" x="266" y="466" data-i="b1">created</text>
+<line class="ar" x1="582" y1="430" x2="836" y2="430" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="814" cy="430" r="10"/><text x="814" y="434" text-anchor="middle">2</text></g>
+<text class="al" x="596" y="420" data-i="b2a">find by email or create</text>
+<text class="al" x="596" y="452" data-i="b2b">+ link to the company</text>
+<line class="ar" x1="460" y1="510" x2="460" y2="494" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="478" cy="500" r="10"/><text x="478" y="504" text-anchor="middle">3</text></g>
+<text class="al" x="494" y="505" data-i="b3">goes first</text>
+<path class="ar dash" d="M705 510 V470 H584" marker-end="url(#ah)"/>
+<path class="ar dash" d="M705 580 V620 H584" marker-end="url(#ah)"/>
+<path class="ar" d="M150 492 V645 H336" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="150" cy="560" r="10"/><text x="150" y="564" text-anchor="middle">4</text></g>
+<text class="al" x="166" y="564" data-i="b4a">changed,</text>
+<text class="al" x="166" y="582" data-i="b4b">deactivated</text>
+<line class="ar" x1="582" y1="655" x2="836" y2="655" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="814" cy="655" r="10"/><text x="814" y="659" text-anchor="middle">5</text></g>
+<text class="al" x="596" y="645" data-i="b5a">webhook + secret</text>
+<text class="al" x="596" y="677" data-i="b5b">match by ds_user_id</text>
+<line class="ar" x1="1000" y1="558" x2="1000" y2="514" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="1000" cy="536" r="10"/><text x="1000" y="540" text-anchor="middle">6</text></g>
+<text class="al" x="1018" y="540" data-i="b6">updates the fields</text>
+<path class="ar dash" d="M1162 450 H1186 V156 H1164" marker-end="url(#ah)"/>
+
+<line class="sep" x1="20" y1="750" x2="1180" y2="750"/>
+<text class="lane" x="40" y="780" data-i="laneC">C · Email verification</text>
+<g class="base"><rect x="40" y="800" width="220" height="84" rx="9"/><text class="t" x="56" y="826" data-i="suT">Sign-up, invite</text><text class="s" x="56" y="846" data-i="suS">password login right away</text><text class="o" x="56" y="869" data-i="today">exists today</text></g>
+<g class="risk"><rect x="340" y="800" width="240" height="84" rx="9"/><text class="t" x="356" y="826" data-i="veT">Verification email</text><text class="s" x="356" y="846" data-i="veS">not sent today</text><text class="o" x="356" y="869" data-i="veO">DS-1348 · decision pending</text></g>
+<g class="risk"><rect x="620" y="800" width="170" height="84" rx="9"/><text class="t" x="636" y="826">Keycloak</text><text class="s" x="636" y="846" data-i="kvS">“verified”: no</text><text class="o" x="636" y="869" data-i="kvO">almost all users</text></g>
+<g class="risk"><rect x="840" y="800" width="320" height="84" rx="9"/><text class="t" x="856" y="826" data-i="nrT">The chat doesn't recognize them</text><text class="s" x="856" y="846" data-i="nrS">asks for the email → anonymous chat</text><text class="o" x="856" y="869" data-i="nrO">step A2 says “no”</text></g>
+<g class="todo"><rect x="340" y="910" width="240" height="64" rx="9"/><text class="t" x="356" y="935" data-i="fxT">Code fix · DS-1348</text><text class="o" x="356" y="958" data-i="fxO">verify by link, reset on change</text></g>
+<g class="done"><rect x="620" y="910" width="170" height="64" rx="9"/><text class="t" x="636" y="935" data-i="cnT">Counted</text><text class="o" x="636" y="958" data-i="cnO">Vladimir (CA) · 11 Dec</text></g>
+<line class="ar" x1="262" y1="842" x2="336" y2="842" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="299" cy="842" r="10"/><text x="299" y="846" text-anchor="middle">1</text></g>
+<line class="ar" x1="582" y1="842" x2="616" y2="842" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="599" cy="826" r="10"/><text x="599" y="830" text-anchor="middle">2</text></g>
+<line class="ar" x1="792" y1="842" x2="836" y2="842" marker-end="url(#ah)"/>
+<g class="bd"><circle cx="814" cy="826" r="10"/><text x="814" y="830" text-anchor="middle">3</text></g>
+<path class="ar dash" d="M582 942 H600 V870 H616" marker-end="url(#ah)"/>
+</svg>
+</div>
+<div class="legend"><span><i class="l-done"></i><b data-i="lgDone" style="font-weight:400">done</b></span><span><i class="l-rev"></i><b data-i="lgRev" style="font-weight:400">in progress or in review</b></span><span><i class="l-wait"></i><b data-i="lgWait" style="font-weight:400">waiting for an answer</b></span><span><i class="l-todo"></i><b data-i="lgTodo" style="font-weight:400">not started</b></span><span><i class="l-risk"></i><b data-i="lgRisk" style="font-weight:400">risk or blocker</b></span><span><i class="l-base"></i><b data-i="today" style="font-weight:400">exists today</b></span></div>
+</div>
+</figure>
+
+<style>
+.walk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.walk>div{background:var(--panel);border-radius:12px;padding:14px 16px}
+.walk h3{font:700 17px/1.25 "Inter Tight",sans-serif;margin:0 0 8px}
+.walk ol{margin:0;padding-left:20px;font-size:15px}
+.walk li{margin:3px 0}
+.walk .red{color:var(--red);font-weight:600}
+.walk p{margin:8px 0 0;font-size:15px}
+@media(max-width:900px){.walk{grid-template-columns:1fr}}
+</style>
+<div class="walk">
+ <div data-h="wA"></div>
+ <div data-h="wB"></div>
+ <div data-h="wC"></div>
+</div>
+</div></div>
+
+<style>
+.plan{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;font-size:15px}
+.plan th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+.plan td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.plan tr.g td{background:var(--bg);font:700 15px "Inter Tight",sans-serif;padding-top:14px}
+.plan .k{white-space:nowrap;font-size:14px}
+.plan .k a{color:inherit}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.p-done{background:var(--ink);color:var(--panel)}
+.p-rev{border:2px solid var(--ink)}
+.p-wait{border:1.5px dashed var(--ink)}
+.p-todo{border:1.5px dashed var(--mute);color:var(--mute)}
+.p-risk{background:var(--red);color:#fff}
+.plan small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:700px){.plan thead{display:none}.plan tr{display:grid;padding:8px 0}.plan td{border:0;padding:3px 12px}.plan tr:not(.g){border-bottom:1px solid var(--line)}.plan td[data-l]::before{content:attr(data-l) ": ";color:var(--mute);font-size:13px}}
+</style>
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2 data-i="hPlan">All steps</h2>
+<div class="scroll"><table class="plan"><thead><tr><th data-i="thStep">Step</th><th data-i="thWho">Who</th><th data-i="thWhere">Task / PR</th><th data-i="thStatus">Status</th></tr></thead><tbody id="plan"></tbody></table></div>
+</div></div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:12px;padding:16px 18px}
+.card h3{font:700 18px/1.25 "Inter Tight",sans-serif;margin:0 0 8px}
+.card p{margin:0;font-size:15px}
+.card.red{background:var(--redbg);border:2px solid var(--red)}
+.card.red h3{color:var(--red)}
+.ask{background:var(--ink);color:var(--bg);border-radius:14px;padding:clamp(18px,3vw,30px)}
+.ask h2{color:var(--bg)}
+.ask ul{margin:0;padding-left:20px}
+.ask li{margin:4px 0}
+dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;background:var(--panel);border-radius:12px;padding:16px 18px;font-size:15px}
+dl.gl dt{font-weight:600}
+dl.gl dd{margin:0}
+dl.gl dd a.doc{font-size:13px;margin-left:6px;white-space:nowrap}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.links>div{background:var(--panel);border-radius:12px;padding:14px 16px}
+.links h3{font:700 16px/1.25 "Inter Tight",sans-serif;margin:0 0 6px}
+.links p.note{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.links ul{margin:0;padding:0;list-style:none;font-size:15px}
+.links li{margin:5px 0}
+a{color:inherit;text-underline-offset:2px}
+.walk a,.card a,.ask a,.plan a,.links a,dl.gl a{text-decoration:underline}
+@media(max-width:600px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:8px}}
+</style>
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2 data-i="hBlock">Blockers</h2>
+<div class="cards" data-h="cards"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<div class="ask" data-h="ask"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2 data-i="hLinks">Links</h2>
+<div class="links" data-h="links"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2 data-i="hGloss">Glossary</h2>
+<dl class="gl" data-h="gloss"></dl>
+</div></div>
+
+<script>
+{
+const U={
+VID:'https://developers.hubspot.com/docs/guides/api/conversations/visitor-identification',
+UPS:'https://developers.hubspot.com/docs/guides/api/crm/objects/contacts',
+ASSOC:'https://developers.hubspot.com/docs/guides/api/crm/associations/associations-v4',
+WHKB:'https://knowledge.hubspot.com/workflows/set-when-a-webhook-is-received-workflow-triggers'
+};
+const T={
+en:{
+title:'Portal chat and HubSpot user sync: status map',
+h1:"The Portal chat is almost ready, but we can't switch it on yet",
+lead:'First, DocuSketch users must be synced to HubSpot. Second, only about 2% of users have a verified email, so without a fix the chat would recognize almost nobody (it would still work, but anonymously).',
+date:'As of 11 December 2026 · DS-605',
+aria:"Diagram with three flows. A: the chat asks our backend for a token; the backend checks in Keycloak that the email is verified, takes the key from Vault, gets a token from HubSpot; the chat opens with the name and the ticket lands on the contact. B: a new user is created in HubSpot through the API and linked to the company; changes go by webhook to a workflow that finds the contact by ds_user_id and updates its fields. C: no verification email is sent today, so Keycloak has no verified mark and the chat doesn't recognize the person.",
+c1:'Customer · Portal and app',c2:'Our backend · customer service',
+laneA:'A · Chat knows the user',a5:"the chat opens with the customer's name",
+btnT:'Chat button',btnS:'bottom right, PostHog flag',btnO:'DS-798 · Artem · not started',
+tokT:'Token service',tokS:'for a verified email only',tokO:'DS-1160 · PR #766 · approved',
+kcT:'Keycloak: login',kcS:'stores “email verified”',kcO:'DS-1348 · risk',
+vaT:'Vault + configs',vaS:'HubSpot key',
+hcT:'HubSpot chat',hcS:'Portal chatflow, switched off for now',hcO:'Jienson · done',
+tkT:'Help Desk ticket',tkS:'Support sees the contact and company',tkO:'works after flow B',
+a1:'who am I?',a2:'email verified?',a3:'key',a4:'“a token for this email”',a6:'ticket on the contact',
+laneB:'B · User sync',ucT:'A user changes',ucS1:'sign-up, invite,',ucS2:'profile, admin, app',today:'exists today',
+apiT:'New user → HubSpot API',apiS1:'find by email or create,',apiS2:'then link to the company',prO:'DS-1293 · PR #773 · in review',
+oneT:'One-time send',oneO:'all users via API · not started',va2O:'key, URL, secret',
+whT:'Change → webhook',whS1:'in the background, 2 retries',whS2:'office change → re-link via API',
+ctT:'Contact in its company',ctS1:'stage Customer, one per person',ctS2:'fields: ds_user_id, role, status, verified',ctS3:'no CRM ID → no company for now',ctO:'sandbox fields ready · prod: Jienson',
+wfT:'Update workflow',wfS1:'a) right secret? No → stop',wfS2:'b) find the contact by ds_user_id',wfS3:'c) update fields, incl. status',wfS4:'sandbox: ON, 3 tests passed',wfO:'prod: Jienson · admin alert later',
+b1:'created',b2a:'find by email or create',b2b:'+ link to the company',b3:'goes first',b4a:'changed,',b4b:'deactivated',b5a:'webhook + secret',b5b:'match by ds_user_id',b6:'updates the fields',
+laneC:'C · Email verification',suT:'Sign-up, invite',suS:'password login right away',
+veT:'Verification email',veS:'not sent today',veO:'DS-1348 · decision pending',
+kvS:'“verified”: no',kvO:'almost all users',
+nrT:"The chat doesn't recognize them",nrS:'asks for the email → anonymous chat',nrO:'step A2 says “no”',
+fxT:'Code fix · DS-1348',fxO:'verify by link, reset on change',cnT:'Counted',cnO:'Vladimir (CA) · 11 Dec',
+lgDone:'done',lgRev:'in progress or in review',lgWait:'waiting for an answer',lgTodo:'not started',lgRisk:'risk or blocker',
+wA:'<h3>A · The chat recognizes the person</h3><ol><li>The customer clicks the chat button; the Portal asks our backend for a token.</li><li>The backend checks in Keycloak that the email is verified.</li><li>It takes the HubSpot key from Vault.</li><li>It asks HubSpot for a token for this email.</li><li>The chat opens with the name and doesn\'t ask for the email.</li><li>The ticket lands on the contact; Support sees the company.</li></ol>',
+wB:'<h3>B · User sync</h3><ol><li>A user is created.</li><li>The backend creates the contact through the HubSpot API (or finds it by email) and links it to the company. No CRM ID: the contact has no company for now.</li><li>Before launch, all current users are sent the same way, once.</li><li>A user is changed or deactivated.</li><li>The backend sends a webhook to the workflow.</li><li>The workflow finds the contact by ds_user_id and updates the fields. The chat later finds this same contact (dashed line on the right).</li></ol>',
+wC:'<h3>C · Email verification</h3><ol><li>A new user logs in with a password right away.</li><li class="red">No verification email is sent, so Keycloak has no “verified” mark.</li><li class="red">The chat doesn\'t recognize the person: the chat is anonymous, HubSpot asks for the email.</li></ol><p>Numbers on 11 Dec: only about 2% of users are verified. Proposal: a password set through the emailed link counts as verified; reset on email change; mark existing users once. Needs CA and Zakhar.</p>',
+links:'<div><h3>Jira</h3><ul><li>DS-605 · Feedback tool v2 (parent)</li><li>DS-798 · Portal chat button</li><li>DS-1160 · Chat token (backend)</li><li>DS-1245 · Chat key in Vault and configs</li><li>DS-1293 · User sync to HubSpot</li><li>DS-1348 · Email verification</li></ul></div><div><h3>Pull requests</h3><ul><li>PR #766 · chat token endpoint</li><li>PR #773 · user sync (API + webhook)</li><li>configs #101, #102 · chat key for sandbox and ds-test (merged)</li><li>configs #103, #104 · chat key for staging and production</li></ul></div><div><h3>HubSpot sandbox</h3><ul><li>Workflow “DS user update (DS-1293) - sandbox”</li><li>Contact fields ds_user_id, ds_role, ds_status, ds_email_verified</li></ul></div><div><h3>HubSpot docs</h3><ul><li><a href="VID">Visitor identification (chat token)</a></li><li><a href="UPS">Contacts API, incl. batch upsert</a></li><li><a href="ASSOC">Associations API v4 (contact → company)</a></li><li><a href="WHKB">Workflow trigger “When a webhook is received”</a></li></ul></div>',hLinks:'Links',hPlan:'All steps',thStep:'Step',thWho:'Who',thWhere:'Task / PR',thStatus:'Status',
+hBlock:'Blockers',hGloss:'Glossary',
+cards:'<div class="card red"><h3>Email verification</h3><p>The chat only recognizes a verified email, so a conversation history is never shown to the wrong person. Today only about 2% of users are verified. Proposal: a password set through the emailed link counts as verified, reset on email change, mark existing users once. Needs a decision from CA and Zakhar.</p></div><div class="card"><h3>CA review and releases</h3><p>All backend code is reviewed and released by the CA team on their schedule. I need a CA developer to review, merge and ship it.</p></div><div class="card"><h3>Jason is away until ~24 December</h3><p>The HubSpot sandbox is ready (fields, key, webhook, workflow, tests on 11 Dec). Jienson will repeat it in production from a step-by-step guide.</p></div>',
+ask:'<h2>What I need</h2><ul><li><b>A reviewer for PR #773</b> (user sync) and an OK to merge <b>PR #766</b> (chat token) into sandbox.</li><li><b>A decision on email verification:</b> does a password set through the emailed link count as a verified email, and can we mark existing users once?</li><li><b>Two technical choices:</b> retries kept in memory or the SQS outbox; where the one-time send lives (a jobs-app job or an internal endpoint).</li><li><b>Later: a Portal reviewer</b> for the chat button (DS-798).</li></ul>',
+gloss:'<dt>Token</dt><dd>A 12-hour “pass” from HubSpot that tells the chat this is the person with this email.<a class="doc" href="VID">docs</a></dd><dt>Webhook</dt><dd>A message our server sends to HubSpot on its own: “this user changed, here is the data”.<a class="doc" href="WHKB">docs</a></dd><dt>API, upsert</dt><dd>A direct call from our server to HubSpot. Upsert means “find or create”: if a contact with this email exists, it is updated; if not, it is created.<a class="doc" href="UPS">docs</a></dd><dt>Workflow</dt><dd>Automation in HubSpot. It receives the webhook and decides what to do with the contact. We set it up in the sandbox; Jienson does production.</dd><dt>CRM ID</dt><dd>The company\'s (or office\'s) number in HubSpot. We store it; it comes with the sales link.</dd><dt>Keycloak</dt><dd>Our login system. Stores the password and the “email verified” mark.</dd><dt>Vault and configs</dt><dd>A safe for keys and secrets, plus settings that tell the server where in the safe things are.</dd><dt>PR, review, merge</dt><dd>A code change request; the team checks it and merges it.</dd><dt>Sandbox / production</dt><dd>The test environment and the live one with customers. HubSpot has both too.</dd><dt>One-time send</dt><dd>Sending all existing users once, so HubSpot catches up.</dd>',
+st:{done:'done',rev:'review',wait:'waiting',todo:'not started',risk:'blocker'},
+numDone:(d,n)=>d+' of '+n,numDoneL:'steps done',numRevL:'in review or waiting',numRiskL:'decision needed',where:'Where'
+}};
+const J='https://docusketch.atlassian.net/browse/',G='https://github.com/docusketch/';
+const TC='Artem',TCr='Артём';
+const P=[
+[['A. The chat recognizes the person','А. Чат узнаёт человека']],
+[['Checked in the sandbox that the chat recognizes a user by token','Проверили в песочнице, что чат узнаёт по токену'],['Artem','Артём'],'DS-868','done',['1 Dec','1 дек']],
+[['Portal chatflow in production HubSpot, switched off','Чатфлоу для Portal в боевом HubSpot, выключен'],['Jienson','Jienson'],'','done',['4 Dec','4 дек']],
+[['HubSpot keys in Vault, checked','Ключи HubSpot в Vault, проверены'],['DevOps (Rafa)','DevOps (Rafa)'],'DS-1245','done',['10 Dec','10 дек']],
+[['Key settings for sandbox and ds-test','Настройки ключа для sandbox и ds-test'],[TC,TCr],'configs #101, #102','done',['merged','смерджены']],
+[['Backend: token service','Бэкенд: выдача токена'],[TC+', CA review',TCr+', ревью CA'],'DS-1160 · PR #766','rev',['approved, waiting to merge','одобрен, ждёт мержа']],
+[['Settings for staging and production','Настройки для staging и прод'],['CA','CA'],'configs #103, #104','wait',['on release day','в день релиза']],
+[['End-to-end check in the sandbox','Проверка целиком в песочнице'],['Artem','Артём'],'DS-1160','todo',['after #766 is merged','после мержа #766']],
+[['Chat button in the Portal behind a flag','Кнопка чата в Portal под флагом'],[TC+', Portal review',TCr+', ревью Portal'],'DS-798','todo',['','']],
+[['B. User sync','Б. Синхронизация пользователей']],
+[['Agreed with Jason: API for new users, webhook for changes, one CRM ID','Договорились с Jason: API для новых, вебхук для изменений, один CRM ID'],['Artem, Jason','Артём, Jason'],'DS-1293','done',['10 Dec','10 дек']],
+[['Sandbox: contact fields, API key, webhook and workflow','Песочница: поля контакта, ключ API, вебхук и workflow'],['Artem','Артём'],'DS-1293','done',['11 Dec','11 дек']],
+[['Webhook tests in the sandbox (update, wrong secret, email change)','Тесты вебхука в песочнице (обновление, чужой секрет, смена email)'],['Artem','Артём'],'DS-1293','done',['11 Dec, all passed','11 дек, все прошли']],
+[['Backend: API for new users + webhook for changes','Бэкенд: API для новых + вебхук для изменений'],[TC+', CA review',TCr+', ревью CA'],'DS-1293 · PR #773','rev',['reworked 11 Dec, needs a reviewer','переделан 11 дек, нужен ревьюер']],
+[['Key, webhook URL and secret in Vault and settings','Ключ, адрес и секрет в Vault и настройках'],['DevOps, Artem','DevOps, Артём'],'DS-1293','todo',['','']],
+[['Tests of creation through the API and of the one-time send','Тесты создания через API и выгрузки'],['Artem','Артём'],'DS-1293','todo',['after #773 is merged and deployed','после мержа и выкладки #773']],
+[['One-time send of all users (goes first)','Разовая выгрузка всех пользователей (первой)'],[TC+', CA review',TCr+', ревью CA'],'DS-1293','todo',['where it lives: asked CA','где делать: спросили CA']],
+[['Production: Jienson repeats the fields, key and workflow','Прод: Jienson повторяет поля, ключ и workflow'],['Jienson','Jienson'],'DS-1293','todo',['after the tests','после тестов']],
+[['C. Email verification','В. Подтверждение email']],
+[['Found the risk in the code','Нашли риск по коду'],['Artem','Артём'],'DS-1348','done',['10 Dec','10 дек']],
+[['Counted verified users in production','Посчитали подтверждённых на проде'],['Vladimir (CA)','Vladimir (CA)'],'DS-1348','done',['about 2% verified','']],
+[['Decision: a password set via the emailed link counts as verified + one-time marking of existing users','Решение: пароль по ссылке из письма = подтверждён + разовая отметка старых'],['CA, Zakhar','CA, Захар'],'DS-1348','risk',['asked 11 Dec','спросили 11 дек']],
+[['Code: verify after a password set via the link, reset on email change','Код: подтверждать после пароля по ссылке, сбрасывать при смене email'],[TC+', CA review',TCr+', ревью CA'],'DS-1348','todo',['','']],
+[['D. Launch','Г. Запуск']],
+[['Switch on the user sync in production','Включить синхронизацию в проде'],['CA, Jienson','CA, Jienson'],'DS-1293','todo',['','']],
+[['Switch on the chat button and chatflow','Включить кнопку чата и чатфлоу'],['Artem, Jienson','Артём, Jienson'],'DS-798','todo',['after A and B; C decides how many are recognized','после А и Б; от В зависит, скольких узнаем']],
+[['Help Center chat moves from Intercom to HubSpot','Чат в Help Center вместо Intercom'],['Support','Support'],'DS-798','todo',['later','позже']]
+];
+const PC={done:'p-done',rev:'p-rev',wait:'p-wait',todo:'p-todo',risk:'p-risk'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RX=/DS-\d+|PR #\d+|configs #\d+(?:, #\d+)*/g;
+const parts=str=>{const out=[];let last=0;str.replace(RX,(m,off)=>{if(off>last)out.push([str.slice(last,off)]);
+ if(m.startsWith('DS-'))out.push([m,J+m]);
+ else if(m.startsWith('PR'))out.push([m,G+'docusketch-admin/pull/'+m.slice(4)]);
+ else{out.push(['configs ']);m.slice(8).split(', ').forEach((x,j)=>{if(j)out.push([', ']);out.push([x,G+'docusketch-admin-configs/pull/'+x.slice(1)])})}
+ last=off+m.length;return m});if(last<str.length)out.push([str.slice(last)]);return out};
+const link=str=>parts(str).map(([t,h])=>h?`<a href="${h}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)).join('');
+const NS='http://www.w3.org/2000/svg';
+const svgA=(href,txt)=>{const a=document.createElementNS(NS,'a');a.setAttribute('href',href);a.setAttribute('target','_blank');a.setAttribute('rel','noopener');const ts=document.createElementNS(NS,'tspan');ts.textContent=txt;a.appendChild(ts);return a};
+function linkSvg(el){
+ const txt=el.textContent;el.textContent='';
+ if(el.dataset.href){el.appendChild(svgA(U[el.dataset.href],txt));return}
+ parts(txt).forEach(([t,h])=>el.appendChild(h?svgA(h,t):document.createTextNode(t)));
+}
+function linkHtml(root){
+ root.querySelectorAll('a[href]').forEach(a=>{const k=a.getAttribute('href');if(U[k])a.setAttribute('href',U[k]);a.target='_blank';a.rel='noopener'});
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('a')?NodeFilter.FILTER_REJECT:(RX.lastIndex=0,RX.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT)});
+ const ns=[];while(w.nextNode())ns.push(w.currentNode);
+ ns.forEach(n=>{RX.lastIndex=0;const span=document.createElement('span');span.innerHTML=link(n.nodeValue);n.replaceWith(...span.childNodes)});
+}
+const rows=P.filter(r=>r.length>1),cnt=k=>rows.filter(r=>r[3]===k).length;
+function apply(lang){
+ const L=T[lang],i=0;
+ document.documentElement.lang=lang;
+ document.title=L.title;
+ document.getElementById('map').setAttribute('aria-label',L.aria);
+ document.querySelectorAll('[data-i]').forEach(el=>{const v=L[el.dataset.i];if(v!==undefined)el.textContent=v});
+ linkHtml(document.querySelector('.date'));
+ document.querySelectorAll('#map text').forEach(el=>{RX.lastIndex=0;if(el.dataset.href||RX.test(el.textContent))linkSvg(el)});
+ document.querySelectorAll('[data-h]').forEach(el=>{el.innerHTML=L[el.dataset.h];linkHtml(el)});
+ document.getElementById('plan').innerHTML=P.map(r=>r.length===1?`<tr class="g"><td colspan="4">${esc(r[0][i])}</td></tr>`:
+  `<tr><td data-l="${esc(L.thStep)}">${esc(r[0][i])}</td><td data-l="${esc(L.thWho)}">${esc(r[1][i])}</td><td class="k" data-l="${esc(L.where)}">${link(r[2])||'—'}</td><td data-l="${esc(L.thStatus)}"><span class="pill ${PC[r[3]]}">${esc(L.st[r[3]])}</span>${r[4][i]?`<small>${esc(r[4][i])}</small>`:''}</td></tr>`).join('');
+ document.getElementById('nums').innerHTML=[[L.numDone(cnt('done'),rows.length),L.numDoneL],[cnt('rev')+cnt('wait'),L.numRevL],[cnt('risk'),L.numRiskL,'red']].map(([b,s,cl])=>`<div class="num ${cl||''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+apply('en');
+}
+</script>
+</body>
+</html>
