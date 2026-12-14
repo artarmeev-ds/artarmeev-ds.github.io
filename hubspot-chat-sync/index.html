@@ -13,7 +13,7 @@
    PICTURE the system diagram, three flows, numbered arrows, every part lit by its status
    COLOUR steel panel, black ink, white, alarm red for blockers
    TYPE Inter Tight 700 + Inter
-   LAYOUT title and finding, the diagram full width, walk-through, plan table, blockers, ask, glossary */
+   LAYOUT title and finding, the diagram full width, walk-through, plan table, blockers, ask, links */
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#202428);--ink:light-dark(#111315,#eceef0);--mute:light-dark(#4d555c,#a5adb4);--line:light-dark(#b9c1c8,#3a4046);--red:light-dark(#d11f15,#ff5a4f);--redbg:light-dark(#fde9e7,#3a1a17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -221,10 +221,6 @@ h1{font-size:clamp(32px,4.4vw,50px);text-wrap:balance}
 .ask h2{color:var(--bg)}
 .ask ul{margin:0;padding-left:20px}
 .ask li{margin:4px 0}
-dl.gl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0;background:var(--panel);border-radius:12px;padding:16px 18px;font-size:15px}
-dl.gl dt{font-weight:600}
-dl.gl dd{margin:0}
-dl.gl dd a.doc{font-size:13px;margin-left:6px;white-space:nowrap}
 .links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
 .links>div{background:var(--panel);border-radius:12px;padding:14px 16px}
 .links h3{font:700 16px/1.25 "Inter Tight",sans-serif;margin:0 0 6px}
@@ -232,8 +228,7 @@ dl.gl dd a.doc{font-size:13px;margin-left:6px;white-space:nowrap}
 .links ul{margin:0;padding:0;list-style:none;font-size:15px}
 .links li{margin:5px 0}
 a{color:inherit;text-underline-offset:2px}
-.walk a,.card a,.ask a,.plan a,.links a,dl.gl a{text-decoration:underline}
-@media(max-width:600px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:8px}}
+.walk a,.card a,.ask a,.plan a,.links a{text-decoration:underline}
 </style>
 <div class="band" style="padding-top:0"><div class="wrap">
 <h2 data-i="hBlock">Blockers</h2>
@@ -249,10 +244,6 @@ a{color:inherit;text-underline-offset:2px}
 <div class="links" data-h="links"></div>
 </div></div>
 
-<div class="band" style="padding-top:0"><div class="wrap">
-<h2 data-i="hGloss">Glossary</h2>
-<dl class="gl" data-h="gloss"></dl>
-</div></div>
 
 <script>
 {
@@ -295,10 +286,10 @@ wA:'<h3>A · The chat recognizes the person</h3><ol><li>The customer clicks the 
 wB:'<h3>B · User sync</h3><ol><li>A user is created.</li><li>The backend creates the contact through the HubSpot API (or finds it by email) and links it to the company. No CRM ID: the contact has no company for now.</li><li>Before launch, all current users are sent the same way, once.</li><li>A user is changed or deactivated.</li><li>The backend sends a webhook to the workflow.</li><li>The workflow finds the contact by ds_user_id and updates the fields. The chat later finds this same contact (dashed line on the right).</li></ol>',
 wC:'<h3>C · Email verification</h3><ol><li>A new user logs in with a password right away.</li><li class="red">No verification email is sent, so Keycloak has no “verified” mark.</li><li class="red">The chat doesn\'t recognize the person: the chat is anonymous, HubSpot asks for the email.</li></ol><p>Numbers on 11 Dec: only about 2% of users are verified. Proposal: a password set through the emailed link counts as verified; reset on email change; mark existing users once. Needs CA and Zakhar.</p>',
 links:'<div><h3>Jira</h3><ul><li>DS-605 · Feedback tool v2 (parent)</li><li>DS-798 · Portal chat button</li><li>DS-1160 · Chat token (backend)</li><li>DS-1245 · Chat key in Vault and configs</li><li>DS-1293 · User sync to HubSpot</li><li>DS-1348 · Email verification</li></ul></div><div><h3>Pull requests</h3><ul><li>PR #766 · chat token endpoint</li><li>PR #773 · user sync (API + webhook)</li><li>configs #101, #102 · chat key for sandbox and ds-test (merged)</li><li>configs #103, #104 · chat key for staging and production</li></ul></div><div><h3>HubSpot sandbox</h3><ul><li>Workflow “DS user update (DS-1293) - sandbox”</li><li>Contact fields ds_user_id, ds_role, ds_status, ds_email_verified</li></ul></div><div><h3>HubSpot docs</h3><ul><li><a href="VID">Visitor identification (chat token)</a></li><li><a href="UPS">Contacts API, incl. batch upsert</a></li><li><a href="ASSOC">Associations API v4 (contact → company)</a></li><li><a href="WHKB">Workflow trigger “When a webhook is received”</a></li></ul></div>',hLinks:'Links',hPlan:'All steps',thStep:'Step',thWho:'Who',thWhere:'Task / PR',thStatus:'Status',
-hBlock:'Blockers',hGloss:'Glossary',
+hBlock:'Blockers',
 cards:'<div class="card red"><h3>Email verification</h3><p>The chat only recognizes a verified email, so a conversation history is never shown to the wrong person. Today only about 2% of users are verified. Proposal: a password set through the emailed link counts as verified, reset on email change, mark existing users once. Needs a decision from CA and Zakhar.</p></div><div class="card"><h3>CA review and releases</h3><p>All backend code is reviewed and released by the CA team on their schedule. I need a CA developer to review, merge and ship it.</p></div><div class="card"><h3>Jason is away until ~24 December</h3><p>The HubSpot sandbox is ready (fields, key, webhook, workflow, tests on 11 Dec). Jienson will repeat it in production from a step-by-step guide.</p></div>',
 ask:'<h2>What I need</h2><ul><li><b>A reviewer for PR #773</b> (user sync) and an OK to merge <b>PR #766</b> (chat token) into sandbox.</li><li><b>A decision on email verification:</b> does a password set through the emailed link count as a verified email, and can we mark existing users once?</li><li><b>Two technical choices:</b> retries kept in memory or the SQS outbox; where the one-time send lives (a jobs-app job or an internal endpoint).</li><li><b>Later: a Portal reviewer</b> for the chat button (DS-798).</li></ul>',
-gloss:'<dt>Token</dt><dd>A 12-hour “pass” from HubSpot that tells the chat this is the person with this email.<a class="doc" href="VID">docs</a></dd><dt>Webhook</dt><dd>A message our server sends to HubSpot on its own: “this user changed, here is the data”.<a class="doc" href="WHKB">docs</a></dd><dt>API, upsert</dt><dd>A direct call from our server to HubSpot. Upsert means “find or create”: if a contact with this email exists, it is updated; if not, it is created.<a class="doc" href="UPS">docs</a></dd><dt>Workflow</dt><dd>Automation in HubSpot. It receives the webhook and decides what to do with the contact. We set it up in the sandbox; Jienson does production.</dd><dt>CRM ID</dt><dd>The company\'s (or office\'s) number in HubSpot. We store it; it comes with the sales link.</dd><dt>Keycloak</dt><dd>Our login system. Stores the password and the “email verified” mark.</dd><dt>Vault and configs</dt><dd>A safe for keys and secrets, plus settings that tell the server where in the safe things are.</dd><dt>PR, review, merge</dt><dd>A code change request; the team checks it and merges it.</dd><dt>Sandbox / production</dt><dd>The test environment and the live one with customers. HubSpot has both too.</dd><dt>One-time send</dt><dd>Sending all existing users once, so HubSpot catches up.</dd>',
+
 st:{done:'done',rev:'review',wait:'waiting',todo:'not started',risk:'blocker'},
 numDone:(d,n)=>d+' of '+n,numDoneL:'steps done',numRevL:'in review or waiting',numRiskL:'decision needed',where:'Where'
 }};
